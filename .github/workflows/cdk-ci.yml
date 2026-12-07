@@ -15,6 +15,14 @@ on:
       - "uv.lock"
       - ".github/workflows/cdk-ci.yml"
 
+# Reusable workflow permissions only ever narrow what the caller grants, never
+# widen it, so these must be declared here too (matches ci_cdk_diff.yml's own
+# job-level permissions in gds-idea-workflows-catalogue).
+permissions:
+  contents: read
+  id-token: write
+  pull-requests: write
+
 jobs:
   cdk-diff:
     uses: co-cddo/gds-idea-workflows-catalogue/.github/workflows/ci_cdk_diff.yml@main

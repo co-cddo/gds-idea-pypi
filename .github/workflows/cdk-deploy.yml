@@ -15,6 +15,13 @@ on:
       - "uv.lock"
       - ".github/workflows/cdk-deploy.yml"
 
+# Reusable workflow permissions only ever narrow what the caller grants, never
+# widen it, so id-token: write must be declared here too (matches
+# cd_workflow_cdk.yml's own needs in gds-idea-workflows-catalogue).
+permissions:
+  contents: read
+  id-token: write
+
 jobs:
   deploy:
     uses: co-cddo/gds-idea-workflows-catalogue/.github/workflows/cd_workflow_cdk.yml@main
