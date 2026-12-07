@@ -157,67 +157,19 @@ def test_cloudfront_is_granted_list_bucket_so_missing_keys_404_not_403() -> None
     )
 
 
-def test_publish_role_trusts_only_the_configured_repo_and_ref() -> None:
-    """The publish role's trust policy is scoped to one repo/ref via OIDC."""
-    template = _synth(
-        IndexHostingProps(
-            phase="dev", github_repo="co-cddo/gds-idea-pypi", github_ref="refs/heads/main"
-        )
-    )
+def test_stack_creates_no_iam_role_or_oidc_provider() -> None:
+    """Publishing reuses the catalogue's cdk-{phase}-deploy role (see
+    .github/workflows/publish.yml), so this stack does not create its own
+    GitHub OIDC provider/role or any other IAM role.
 
-    template.has_resource_properties(
-        "AWS::IAM::Role",
-        {
-            "AssumeRolePolicyDocument": Match.object_like(
-                {
-                    "Statement": Match.array_with(
-                        [
-                            Match.object_like(
-                                {
-                                    "Action": "sts:AssumeRoleWithWebIdentity",
-                                    "Condition": {
-                                        "StringEquals": {
-                                            "token.actions.githubusercontent.com:aud": (
-                                                "sts.amazonaws.com"
-                                            )
-                                        },
-                                        "StringLike": {
-                                            "token.actions.githubusercontent.com:sub": (
-                                                "repo:co-cddo/gds-idea-pypi:ref:refs/heads/main"
-                                            )
-                                        },
-                                    },
-                                }
-                            )
-                        ]
-                    )
-                }
-            ),
-            "Description": Match.string_like_regexp("publish workflow"),
-        },
-    )
+    Uses phase="prod" so CDK's own auto-delete-objects custom resource role
+    (only created when auto_delete_objects=True, i.e. phase="dev") doesn't
+    make this assertion about *our* resources ambiguous.
+    """
+    template = _synth(IndexHostingProps(phase="prod"))
 
-
-def test_publish_role_can_invalidate_only_this_distribution() -> None:
-    """The publish role's CloudFront permission is scoped to this distribution."""
-    template = _synth(IndexHostingProps(phase="dev"))
-
-    template.has_resource_properties(
-        "AWS::IAM::Policy",
-        {
-            "PolicyDocument": Match.object_like(
-                {
-                    "Statement": Match.array_with(
-                        [
-                            Match.object_like(
-                                {"Action": "cloudfront:CreateInvalidation"}
-                            )
-                        ]
-                    )
-                }
-            )
-        },
-    )
+    template.resource_count_is("AWS::IAM::Role", 0)
+    template.resource_count_is("AWS::IAM::OIDCProvider", 0)
 
 
 def test_no_custom_domain_by_default() -> None:

@@ -96,23 +96,29 @@ jobs:
       # Dual-publish to the S3 + CloudFront index from issue #14
       # (https://github.com/co-cddo/gds-idea-pypi/issues/14), alongside
       # GitHub Pages, while that migration is in progress (rollout step 2
-      # in the issue). A no-op until INDEX_PUBLISH_ROLE_ARN is set as a
+      # in the issue). A no-op until INDEX_BUCKET_NAME is set as a
       # repository variable once infra/ has been deployed - see
       # infra/README.md "After the first deploy".
+      #
+      # Reuses the cdk-prod-deploy role gds-idea-workflows-catalogue's
+      # cd_workflow_cdk.yml already uses to deploy infra/ itself, rather
+      # than a bespoke narrowly-scoped role, so there is only one GitHub
+      # OIDC role to manage for this repo (see infra/props.py's
+      # PROD_ACCOUNT_ID and infra/stack.py's module docstring).
       - name: Configure AWS credentials (OIDC) for index bucket
-        if: vars.INDEX_PUBLISH_ROLE_ARN != ''
+        if: vars.INDEX_BUCKET_NAME != ''
         uses: aws-actions/configure-aws-credentials@v6
         with:
-          role-to-assume: ${{ vars.INDEX_PUBLISH_ROLE_ARN }}
-          aws-region: ${{ vars.INDEX_AWS_REGION || 'eu-west-2' }}
+          role-to-assume: arn:aws:iam::588077357019:role/cdk-prod-deploy
+          aws-region: eu-west-2
           role-session-name: gds-idea-pypi-publish
 
       - name: Sync index to S3
-        if: vars.INDEX_PUBLISH_ROLE_ARN != ''
+        if: vars.INDEX_BUCKET_NAME != ''
         run: aws s3 sync _site/ "s3://${{ vars.INDEX_BUCKET_NAME }}/" --delete
 
       - name: Invalidate CloudFront cache
-        if: vars.INDEX_PUBLISH_ROLE_ARN != ''
+        if: vars.INDEX_BUCKET_NAME != ''
         run: >
           aws cloudfront create-invalidation
           --distribution-id "${{ vars.INDEX_DISTRIBUTION_ID }}"

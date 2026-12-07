@@ -30,18 +30,22 @@ unauthenticated static index that `uv`/`pip` need to reach directly.
   - short-cached (30s) error responses for 404 and 403, so a newly
     published package shows up quickly and a transient misconfiguration
     doesn't "stick" for CloudFront's default 10 minutes.
-- An IAM role (`PublishRole`) assumable only by a specific
-  `github_repo`/`github_ref` via GitHub OIDC, scoped to exactly
-  `s3:{Get,Put,Delete,List}Object*` on this bucket plus
-  `cloudfront:CreateInvalidation` on this distribution — nothing else. This
-  is deliberately separate from the `cdk-{phase}-deploy` roles the
-  catalogue workflows use to deploy this stack itself; the publish workflow
-  that runs on every release should not have CloudFormation/infra
-  permissions.
 - Standard GDS IDEA tags (`Environment`, `ManagedBy`, `Repository`,
   `AppName`), reproduced locally rather than taking a dependency on
   `gds-idea-cdk-constructs-new`'s `tagging.IdeaTags` for just four key/value
   pairs.
+
+This stack does **not** create its own publish-time IAM role. Publishing
+(`aws s3 sync` + `cloudfront create-invalidation` in
+`.github/workflows/publish.yml`) reuses the existing `cdk-prod-deploy`
+GitHub OIDC role that `gds-idea-workflows-catalogue`'s `cd_workflow_cdk.yml`
+already uses to deploy this stack itself, rather than a bespoke
+narrowly-scoped role. That role is broader than a routine content-publish
+step strictly needs (it has whatever permissions CDK deploys need in
+general, not just S3/CloudFront), but it means there is only one GitHub
+OIDC role to manage for this repo instead of two. If that trade-off ever
+needs revisiting, reintroducing a dedicated, narrowly-scoped publish role
+in `infra/stack.py` is straightforward.
 
 ## Open questions (from issue #14) — not yet resolved
 
@@ -97,13 +101,14 @@ the team, not something made unilaterally here. Until those branches exist,
 
 ### After the first deploy
 
-Read `PublishRoleArn`, `BucketName`, and `DistributionId` from the stack
-outputs and set them as repository variables
-(`INDEX_PUBLISH_ROLE_ARN`, `INDEX_BUCKET_NAME`, `INDEX_DISTRIBUTION_ID`) so
+Read `BucketName` and `DistributionId` from the stack outputs and set them
+as repository variables (`INDEX_BUCKET_NAME`, `INDEX_DISTRIBUTION_ID`) so
 `.github/workflows/publish.yml`'s S3-sync step (currently a no-op guarded on
-these variables being set — see the main `publish.yml` and issue #14's
+`INDEX_BUCKET_NAME` being set — see the main `publish.yml` and issue #14's
 rollout step 2, "publish to both Pages and S3 for a while") starts actually
-publishing there too.
+publishing there too. No new role or secret is needed: that step assumes
+`cdk-prod-deploy` directly, the same role `cdk-deploy.yml` uses to deploy
+this stack.
 
 ## Testing
 

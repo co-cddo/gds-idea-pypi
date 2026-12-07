@@ -2,11 +2,15 @@
 
 Implements the design agreed in issue #14
 (https://github.com/co-cddo/gds-idea-pypi/issues/14): a private S3 bucket
-behind a CloudFront distribution using Origin Access Control, a CloudFront
-Function that maps directory requests to their index.html, and a narrowly
-scoped GitHub-OIDC role that the publish workflow assumes to sync the built
-site and invalidate the cache. See infra/README.md for the full rationale
-and the open questions that still need deciding (AWS account, org, domain).
+behind a CloudFront distribution using Origin Access Control, and a
+CloudFront Function that maps directory requests to their index.html. See
+infra/README.md for the full rationale and the open questions that still
+need deciding (AWS account, org, domain).
+
+Publishing (syncing the built site to S3 and invalidating the cache) reuses
+the existing ``cdk-{phase}-deploy`` GitHub OIDC role from
+gds-idea-workflows-catalogue rather than a bespoke role created here - see
+``.github/workflows/publish.yml`` and infra/README.md.
 
 Modelled on the stack/props split and tagging conventions used in
 gds-idea-cdk-constructs-new, but intentionally does not depend on or reuse
@@ -63,18 +67,17 @@ class IndexHostingStack(Stack):
       via Origin Access Control.
     - A CloudFront distribution with a Function that rewrites directory
       requests to ``index.html`` and short-cached error responses.
-    - An IAM role assumable by the ``props.github_repo`` /
-      ``props.github_ref`` GitHub Actions workflow via OIDC, scoped to
-      syncing the bucket and invalidating this distribution - nothing else.
+
+    Does not create its own publish role - see the module docstring.
     """
 
     def __init__(self, scope: Construct, construct_id: str, props: IndexHostingProps) -> None:
-        """Create the bucket, distribution, and publish role.
+        """Create the bucket and distribution.
 
         Args:
             scope: The CDK app to create this stack within.
             construct_id: CloudFormation stack id.
-            props: Phase, domain, and GitHub trust configuration.
+            props: Phase and domain configuration.
         """
         super().__init__(
             scope,
@@ -89,14 +92,18 @@ class IndexHostingStack(Stack):
         self._grant_cloudfront_list_bucket()
         if hosted_zone is not None:
             self._create_dns_record(hosted_zone)
-        self.publish_role = self._create_publish_role()
 
         self._apply_tags()
         self._create_outputs()
 
     def _create_bucket(self) -> s3.Bucket:
-        """Create the private content bucket. Not publicly readable; only
-        CloudFront (via OAC) and the publish role may access it."""
+        """Create the private content bucket.
+
+        Not publicly readable. CloudFront reads it via Origin Access
+        Control; the publish workflow writes to it using the existing
+        ``cdk-{phase}-deploy`` role's broad account permissions (see the
+        module docstring), so no bucket-level grant is made here.
+        """
         return s3.Bucket(
             self,
             "IndexBucket",
@@ -227,59 +234,6 @@ class IndexHostingStack(Stack):
             ),
         )
 
-    def _create_publish_role(self) -> iam.Role:
-        """Create the role the publish workflow assumes via GitHub OIDC.
-
-        Scoped to exactly what ``aws s3 sync --delete`` plus a CloudFront
-        invalidation need, and only assumable by
-        ``props.github_repo`` on ``props.github_ref`` - nothing else. This
-        is deliberately separate from the broader ``cdk-{phase}-deploy``
-        roles used to deploy this stack itself (see
-        gds-idea-workflows-catalogue's cd_workflow_cdk.yml), which are not
-        appropriate for a routine content-publish step.
-        """
-        oidc_provider = iam.OpenIdConnectProvider.from_open_id_connect_provider_arn(
-            self,
-            "GitHubOidcProvider",
-            f"arn:aws:iam::{self.account}:oidc-provider/token.actions.githubusercontent.com",
-        )
-
-        role = iam.Role(
-            self,
-            "PublishRole",
-            assumed_by=iam.FederatedPrincipal(
-                oidc_provider.open_id_connect_provider_arn,
-                conditions={
-                    "StringEquals": {
-                        "token.actions.githubusercontent.com:aud": "sts.amazonaws.com"
-                    },
-                    "StringLike": {
-                        "token.actions.githubusercontent.com:sub": (
-                            f"repo:{self.props.github_repo}:ref:{self.props.github_ref}"
-                        )
-                    },
-                },
-                assume_role_action="sts:AssumeRoleWithWebIdentity",
-            ),
-            description=(
-                "Assumed by the gds-idea-pypi publish workflow to sync the built "
-                "index to S3 and invalidate CloudFront."
-            ),
-            max_session_duration=Duration.hours(1),
-        )
-
-        self.bucket.grant_read_write(role)
-        role.add_to_policy(
-            iam.PolicyStatement(
-                actions=["cloudfront:CreateInvalidation"],
-                resources=[
-                    f"arn:aws:cloudfront::{self.account}:distribution/"
-                    f"{self.distribution.distribution_id}"
-                ],
-            )
-        )
-        return role
-
     def _apply_tags(self) -> None:
         """Apply the standard GDS IDEA tag set (see tagging.IdeaTags in
         gds-idea-cdk-constructs-new), reproduced locally to avoid an
@@ -302,7 +256,6 @@ class IndexHostingStack(Stack):
             "DistributionDomainName",
             value=self.distribution.distribution_domain_name,
         )
-        CfnOutput(self, "PublishRoleArn", value=self.publish_role.role_arn)
         CfnOutput(
             self,
             "IndexUrl",

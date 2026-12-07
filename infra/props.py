@@ -29,10 +29,6 @@ class IndexHostingProps:
         phase: Deployment phase, "dev" or "prod". Selects the removal policy
             and is used to namespace the bucket name.
         repository: Bare GitHub repository name, used for tagging only.
-        github_repo: "org/repo" slug trusted to assume the publish role via
-            GitHub OIDC.
-        github_ref: Git ref (e.g. "refs/heads/main") trusted to assume the
-            publish role. Narrow this to a protected branch in production.
         domain_name: Custom domain for the distribution. None (the default)
             means CloudFront's own *.cloudfront.net domain is used - the
             issue's "custom domain" question is still open, see
@@ -45,8 +41,6 @@ class IndexHostingProps:
 
     phase: str = "dev"
     repository: str = "gds-idea-pypi"
-    github_repo: str = "co-cddo/gds-idea-pypi"
-    github_ref: str = "refs/heads/main"
     domain_name: str | None = None
     hosted_zone_id: str | None = None
     hosted_zone_name: str | None = None
