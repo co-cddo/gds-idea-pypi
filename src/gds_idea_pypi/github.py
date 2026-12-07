@@ -182,6 +182,26 @@ def _hash_asset(
         return ""
 
 
+def check_repo_public(org: str, repo: str, client: httpx.Client) -> None:
+    """Raise ValueError if the repo is private or archived.
+
+    Repos listed by hand in config.toml are not filtered by discover_repos's
+    "type: public" / non-archived checks, so a private or archived repo could
+    otherwise be indexed. This matters once the publisher uses a token that can
+    read private repos: a private repo added to config.toml by mistake would
+    have its name, versions, filenames and hashes published even though the
+    files themselves would still 404 for others.
+    """
+    resp = client.get(f"https://api.github.com/repos/{org}/{repo}")
+    resp.raise_for_status()
+    data = resp.json()
+
+    if data.get("private"):
+        raise ValueError(f"{org}/{repo} is private; refusing to index it")
+    if data.get("archived"):
+        raise ValueError(f"{org}/{repo} is archived; refusing to index it")
+
+
 def get_import_names(org: str, repo: str, client: httpx.Client) -> list[str]:
     """Fetch the top-level importable package names for a repo.
 

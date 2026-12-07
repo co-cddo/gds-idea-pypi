@@ -13,6 +13,7 @@ import httpx
 from .config import load_config
 from .github import (
     PackageReleases,
+    check_repo_public,
     discover_repos,
     get_import_names,
     get_releases,
@@ -121,6 +122,7 @@ def main() -> None:
     for repo in sorted(repos_to_scan):
         logger.info("Scanning %s/%s ...", config.org, repo)
         try:
+            check_repo_public(config.org, repo, client)
             pkg_releases = get_releases(
                 config.org,
                 repo,
@@ -179,7 +181,7 @@ def main() -> None:
 
     # Generate index
     generate_index(all_packages, args.output)
-    generate_landing_page(all_packages, args.output)
+    generate_landing_page(all_packages, args.output, org=config.org, base_url=config.base_url)
     logger.info("Index written to %s/simple/", args.output)
     logger.info("Landing page written to %s/index.html", args.output)
 
