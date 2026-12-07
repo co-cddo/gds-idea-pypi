@@ -130,6 +130,7 @@ def _setup_main(
 
     monkeypatch.setattr(cli, "make_client", lambda token: None)
     monkeypatch.setattr(cli, "make_pages_client", httpx.Client)
+    monkeypatch.setattr(cli, "check_repo_public", lambda *a, **k: None)
     monkeypatch.setattr(cli, "get_releases", fake_get_releases)
     monkeypatch.setattr(cli, "get_import_names", lambda *a, **k: [])
     monkeypatch.setattr(cli, "fetch_published_index", fake_fetch)
