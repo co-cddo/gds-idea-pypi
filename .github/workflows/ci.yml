@@ -1,0 +1,38 @@
+name: CI
+
+# Lint, build, and test the gds-idea-pypi package on every PR to main, using
+# the shared reusable workflows from gds-idea-workflows-catalogue. Also wires
+# up AI code review, gated on the 'ai-review' label (cost control mechanism
+# in ci_ai_review.yml - it only runs when that label is applied).
+
+on:
+  pull_request:
+    types: [opened, synchronize, labeled]
+    branches: [main]
+
+# Reusable workflow permissions only ever narrow what the caller grants,
+# never widen it. ai-review needs id-token/pull-requests; declaring them
+# here covers every job below regardless of the repo's default token
+# permissions.
+permissions:
+  contents: read
+  id-token: write
+  pull-requests: write
+
+jobs:
+  lint:
+    if: github.event.action != 'labeled' || github.event.label.name != 'ai-review'
+    uses: co-cddo/gds-idea-workflows-catalogue/.github/workflows/ci_pkg_lint.yml@main
+
+  build:
+    if: github.event.action != 'labeled' || github.event.label.name != 'ai-review'
+    uses: co-cddo/gds-idea-workflows-catalogue/.github/workflows/ci_pkg_build.yml@main
+
+  test:
+    if: github.event.action != 'labeled' || github.event.label.name != 'ai-review'
+    uses: co-cddo/gds-idea-workflows-catalogue/.github/workflows/ci_pkg_test.yml@main
+
+  ai-review:
+    if: github.event.action == 'labeled' && github.event.label.name == 'ai-review'
+    uses: co-cddo/gds-idea-workflows-catalogue/.github/workflows/ci_ai_review.yml@main
+    secrets: inherit

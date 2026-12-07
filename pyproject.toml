@@ -26,4 +26,17 @@ packages = ["src/gds_idea_pypi"]
 [dependency-groups]
 dev = [
     "pytest>=9.1.1",
+    "ruff>=0.14.0",
 ]
+
+[tool.ruff]
+line-length = 99
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP"]
+
+[tool.ruff.lint.per-file-ignores]
+# index.py's landing-page HTML/CSS is built from an embedded template literal;
+# wrapping the long CSS one-liners would hurt readability for no benefit.
+"src/gds_idea_pypi/index.py" = ["E501"]

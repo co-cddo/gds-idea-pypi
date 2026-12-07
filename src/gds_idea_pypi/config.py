@@ -42,9 +42,7 @@ def load_config(path: Path | None = None) -> IndexConfig:
     if not org:
         raise ValueError("config.toml: [index].org is required")
 
-    packages = [
-        PackageConfig(repo=p["repo"]) for p in raw.get("packages", [])
-    ]
+    packages = [PackageConfig(repo=p["repo"]) for p in raw.get("packages", [])]
 
     if not packages and not repo_prefix:
         raise ValueError(

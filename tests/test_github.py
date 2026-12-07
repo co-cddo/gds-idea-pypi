@@ -124,9 +124,7 @@ def test_transport_error_is_retried(sleeps: list[float]) -> None:
         nonlocal attempts
         if request.url.host == "api.github.com":
             page = int(request.url.params["page"])
-            return httpx.Response(
-                200, json=[_release("v1.0.0", [WHEEL])] if page == 1 else []
-            )
+            return httpx.Response(200, json=[_release("v1.0.0", [WHEEL])] if page == 1 else [])
         attempts += 1
         if attempts == 1:
             raise httpx.ConnectError("boom")
