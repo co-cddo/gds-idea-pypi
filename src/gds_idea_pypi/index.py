@@ -11,9 +11,6 @@ from .github import PackageReleases
 
 logger = logging.getLogger(__name__)
 
-INDEX_URL = "https://co-cddo.github.io/gds-idea-pypi/simple/"
-ORG = "co-cddo"
-
 
 def _render_root_index(packages: list[PackageReleases]) -> str:
     """Render the root index.html listing all packages."""
@@ -99,10 +96,14 @@ def generate_index(
 def generate_landing_page(
     packages: list[PackageReleases],
     output_dir: Path,
+    *,
+    org: str,
+    base_url: str,
 ) -> None:
     """Generate a human-friendly landing page at output_dir/index.html."""
     output_dir.mkdir(parents=True, exist_ok=True)
 
+    index_url = base_url.rstrip("/") + "/"
     now = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
 
     # Build versions table rows
@@ -136,7 +137,7 @@ def generate_landing_page(
             if pkg.import_names
             else "—"
         )
-        repo_url = f"https://github.com/{ORG}/{escape(pkg.repo)}"
+        repo_url = f"https://github.com/{org}/{escape(pkg.repo)}"
         import_td = f"\n        <td>{import_cell}</td>" if show_import_col else ""
         table_rows.append(f"""\
       <tr>
@@ -179,7 +180,7 @@ def generate_landing_page(
   </head>
   <body>
     <h1>GDS IDEA Python Package Index</h1>
-    <p>An internal PyPI index for GDS IDEA packages. <a href="https://github.com/{ORG}/gds-idea-pypi">View on GitHub</a></p>
+    <p>An internal PyPI index for GDS IDEA packages. <a href="https://github.com/{org}/gds-idea-pypi">View on GitHub</a></p>
     <p class="updated">Last rebuilt: {now}</p>
 
     <h2>Latest versions</h2>
@@ -211,8 +212,8 @@ def generate_landing_page(
     <p>You have two options:</p>
 
     <h3>Option 1 — Always pass the full index URL</h3>
-    <pre><code>uv add cognito-auth --index gds-idea={INDEX_URL}
-uv add llmbo-bedrock --index gds-idea={INDEX_URL}</code></pre>
+    <pre><code>uv add cognito-auth --index gds-idea={index_url}
+uv add llmbo-bedrock --index gds-idea={index_url}</code></pre>
     <p>
       uv writes a source pin for each package and won't duplicate the index entry if it's already
       in your <code>pyproject.toml</code>. Note: <code>--index gds-idea</code> (without the URL)
@@ -225,7 +226,7 @@ llmbo-bedrock = {{ index = "gds-idea" }}
 
 [[tool.uv.index]]
 name = "gds-idea"
-url = "{INDEX_URL}"</code></pre>
+url = "{index_url}"</code></pre>
 
     <h3>Option 2 — Use <code>idea-tools add</code> (recommended)</h3>
     <p>
@@ -269,8 +270,8 @@ idea-tools add "gds-idea-app-kit&gt;=0.2,&lt;1"  # explicit range</code></pre>
 idea-tools() {{
   local cmd="$1"; shift
   case "$cmd" in
-    add)     uv add "$@" --index "gds-idea={INDEX_URL}" ;;
-    install) uv tool install "$@" --index "gds-idea={INDEX_URL}" ;;
+    add)     uv add "$@" --index "gds-idea={index_url}" ;;
+    install) uv tool install "$@" --index "gds-idea={index_url}" ;;
     upgrade) [ $# -eq 0 ] && uv tool upgrade --all || uv tool upgrade "$@" ;;
     *)       echo "Usage:"
              echo "  idea-tools add &lt;package&gt;       add internal package to current project"
@@ -307,7 +308,7 @@ idea-tools upgrade</code></pre>
       correctly going forward.
     </p>
     <pre><code># Previously installed via git URL:
-uv tool install "gds-idea-app-kit @ git+https://github.com/{ORG}/gds-idea-app-kit"
+uv tool install "gds-idea-app-kit @ git+https://github.com/{org}/gds-idea-app-kit"
 
 # Switch to the index:
 idea-tools install gds-idea-app-kit --reinstall</code></pre>
@@ -315,7 +316,7 @@ idea-tools install gds-idea-app-kit --reinstall</code></pre>
     <hr>
     <p>
       Maintaining this index or adding a new package?
-      See the <a href="https://github.com/{ORG}/gds-idea-pypi">project README on GitHub</a>.
+      See the <a href="https://github.com/{org}/gds-idea-pypi">project README on GitHub</a>.
     </p>
   </body>
 </html>
