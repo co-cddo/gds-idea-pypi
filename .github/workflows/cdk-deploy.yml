@@ -1,0 +1,20 @@
+name: CDK Deploy
+
+# Deploys the index-hosting infra using the shared reusable workflow from
+# gds-idea-workflows-catalogue. See infra/README.md: this requires `dev`
+# and `prod` long-lived branches, which don't exist yet in this repo, so
+# this workflow never triggers until they're created.
+
+on:
+  push:
+    branches: [dev, prod]
+    paths:
+      - "infra/**"
+      - "cdk.json"
+      - "pyproject.toml"
+      - "uv.lock"
+      - ".github/workflows/cdk-deploy.yml"
+
+jobs:
+  deploy:
+    uses: co-cddo/gds-idea-workflows-catalogue/.github/workflows/cd_workflow_cdk.yml@main

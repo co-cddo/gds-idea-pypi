@@ -93,6 +93,31 @@ jobs:
         id: deployment
         uses: actions/deploy-pages@v4
 
+      # Dual-publish to the S3 + CloudFront index from issue #14
+      # (https://github.com/co-cddo/gds-idea-pypi/issues/14), alongside
+      # GitHub Pages, while that migration is in progress (rollout step 2
+      # in the issue). A no-op until INDEX_PUBLISH_ROLE_ARN is set as a
+      # repository variable once infra/ has been deployed - see
+      # infra/README.md "After the first deploy".
+      - name: Configure AWS credentials (OIDC) for index bucket
+        if: vars.INDEX_PUBLISH_ROLE_ARN != ''
+        uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ vars.INDEX_PUBLISH_ROLE_ARN }}
+          aws-region: ${{ vars.INDEX_AWS_REGION || 'eu-west-2' }}
+          role-session-name: gds-idea-pypi-publish
+
+      - name: Sync index to S3
+        if: vars.INDEX_PUBLISH_ROLE_ARN != ''
+        run: aws s3 sync _site/ "s3://${{ vars.INDEX_BUCKET_NAME }}/" --delete
+
+      - name: Invalidate CloudFront cache
+        if: vars.INDEX_PUBLISH_ROLE_ARN != ''
+        run: >
+          aws cloudfront create-invalidation
+          --distribution-id "${{ vars.INDEX_DISTRIBUTION_ID }}"
+          --paths "/*"
+
       - name: Fail if the index was rebuilt with errors
         if: steps.rebuild.outputs.exit_code == '3'
         run: |

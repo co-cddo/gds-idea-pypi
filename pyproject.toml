@@ -7,6 +7,15 @@ dependencies = [
     "httpx>=0.27",
 ]
 
+[project.optional-dependencies]
+# Only needed to synth/deploy infra/ (issue #14's S3 + CloudFront index
+# hosting). Kept as an optional extra, not a base dependency, so that
+# `gds-idea-pypi` itself still only requires httpx at runtime.
+infra = [
+    "aws-cdk-lib>=2.170.0,<3.0.0",
+    "constructs>=10.0.0,<11.0.0",
+]
+
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"

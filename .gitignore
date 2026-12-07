@@ -9,3 +9,5 @@ _site/
 .env
 *.whl
 *.tar.gz
+cdk.out/
+

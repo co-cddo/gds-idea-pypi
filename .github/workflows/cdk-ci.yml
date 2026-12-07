@@ -1,0 +1,20 @@
+name: CDK Diff
+
+# Comments a `cdk diff` on PRs that touch the index-hosting infra, using
+# the shared reusable workflow from gds-idea-workflows-catalogue. See
+# infra/README.md for why this only triggers once `dev`/`prod` branches
+# exist (ci_cdk_diff.yml keys off `github.base_ref == 'dev' | 'prod'`).
+
+on:
+  pull_request:
+    branches: [dev, prod]
+    paths:
+      - "infra/**"
+      - "cdk.json"
+      - "pyproject.toml"
+      - "uv.lock"
+      - ".github/workflows/cdk-ci.yml"
+
+jobs:
+  cdk-diff:
+    uses: co-cddo/gds-idea-workflows-catalogue/.github/workflows/ci_cdk_diff.yml@main
