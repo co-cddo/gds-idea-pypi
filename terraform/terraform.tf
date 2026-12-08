@@ -5,6 +5,22 @@ terraform {
       source  = "hashicorp/aws"
       version = "6.57.1"
     }
+    # Used by the Terraform-native index (index_*.tf) - see
+    # index_providers.tf for the provider configuration blocks and
+    # rationale. A module may only have one required_providers block, so
+    # these live here rather than in index_providers.tf.
+    github = {
+      source  = "integrations/github"
+      version = "~> 6.0"
+    }
+    toml = {
+      source  = "Tobotimus/toml"
+      version = "~> 0.3"
+    }
+    local = {
+      source  = "hashicorp/local"
+      version = "~> 2.5"
+    }
   }
   backend "s3" {
     bucket = "gds-idea-aws-workspaces-tfstate"

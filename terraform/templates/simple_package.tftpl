@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta name="pypi:repository-version" content="1.0">
+    <title>Links for ${package_name}</title>
+  </head>
+  <body>
+    <h1>Links for ${package_name}</h1>
+%{ for link in links ~}
+    <a href="${link.href}">${link.filename}</a>
+%{ endfor ~}
+  </body>
+</html>
