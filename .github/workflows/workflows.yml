@@ -1,0 +1,38 @@
+name: workflows
+
+on:
+  pull_request:
+    branches:
+      - main
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  terraform_deployment:
+    uses: co-cddo/gds-idea-workflows-catalogue/.github/workflows/terraform-deployment.yml@main
+    permissions:
+      contents: read
+      id-token: write
+      pull-requests: write
+    with:
+      aws_account_id: 539502489680
+      aws_role_plan_name: GitActions-Deployment-Workspaces-Plan
+      aws_role_apply_name: GitActions-Deployment-Workspaces
+      terraform_workspace: production
+      terraform_var_command:  |-
+        ${{ case(
+          github.ref == 'refs/heads/main' && github.event_name == 'push', 'apply',
+          'plan'
+        ) }}
+      terraform_chdir: ./terraform
+      uv_setup: true
+  pre-commit:
+    uses: co-cddo/gds-idea-workflows-catalogue/.github/workflows/pre-commit.yml@main
+    permissions:
+      contents: read
+    with:
+      terraform_setup: true
