@@ -26,9 +26,10 @@ locals {
 module "index_bucket" {
   source = "github.com/co-cddo/gds-idea-terraform-modules//modules/s3?ref=9652fbd67ab2ea5fe03f277777a6fc611d5daccf"
 
-  name   = local.bucket_name
-  owner  = var.repository_name
-  policy = data.aws_iam_policy_document.index_bucket.json
+  name              = local.bucket_name
+  owner             = var.repository_name
+  policy            = data.aws_iam_policy_document.index_bucket.json
+  s3_bucket_logging = local.s3_bucket_logging
 }
 
 data "aws_iam_policy_document" "index_bucket" {

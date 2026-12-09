@@ -23,11 +23,24 @@ data "aws_cloudfront_cache_policy" "caching_optimized" {
   name = "Managed-CachingOptimized"
 }
 
+data "aws_cloudfront_response_headers_policy" "security_headers" {
+  name = "Managed-SecurityHeadersPolicy"
+}
+
 resource "aws_cloudfront_distribution" "index" {
-  comment         = "gds-idea-pypi index (${local.env})"
-  enabled         = true
-  is_ipv6_enabled = true
-  aliases         = [local.domain_name]
+  #checkov:skip=CKV_AWS_310: "Origin failover needs a second, kept-in-sync S3 origin; this index deliberately has a single bucket with no cross-region replication (see CKV_AWS_144 skip in s3.tf's module), so failover isn't applicable here."
+  #checkov:skip=CKV2_AWS_47: "The attached WebACL (local.waf_arn, gds-idea-auth_waf) is managed outside this repo; its managed rule groups, including the Log4j AMR, must be verified/added there."
+  comment             = "gds-idea-pypi index (${local.env})"
+  enabled             = true
+  is_ipv6_enabled     = true
+  aliases             = [local.domain_name]
+  web_acl_id          = local.waf_arn
+  default_root_object = "index.html"
+
+  logging_config {
+    bucket = "${local.s3_bucket_logging}.s3.amazonaws.com"
+    prefix = "gds-idea-pypi-cloudfront/"
+  }
 
   origin {
     # Built from local.bucket_name rather than read back from
@@ -40,11 +53,12 @@ resource "aws_cloudfront_distribution" "index" {
   }
 
   default_cache_behavior {
-    allowed_methods        = ["GET", "HEAD"]
-    cached_methods         = ["GET", "HEAD"]
-    target_origin_id       = local.bucket_name
-    viewer_protocol_policy = "redirect-to-https"
-    cache_policy_id        = data.aws_cloudfront_cache_policy.caching_optimized.id
+    allowed_methods            = ["GET", "HEAD"]
+    cached_methods             = ["GET", "HEAD"]
+    target_origin_id           = local.bucket_name
+    viewer_protocol_policy     = "redirect-to-https"
+    cache_policy_id            = data.aws_cloudfront_cache_policy.caching_optimized.id
+    response_headers_policy_id = data.aws_cloudfront_response_headers_policy.security_headers.id
 
     function_association {
       event_type   = "viewer-request"
@@ -71,7 +85,8 @@ resource "aws_cloudfront_distribution" "index" {
 
   restrictions {
     geo_restriction {
-      restriction_type = "none"
+      restriction_type = "whitelist"
+      locations        = ["GB"]
     }
   }
 

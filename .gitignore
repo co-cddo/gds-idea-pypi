@@ -14,3 +14,11 @@ _site/
 .cdk.staging
 cdk.out
 
+# Local .terraform directories
+**/.terraform/*
+
+# .tfstate files
+*.tfstate
+*.tfstate.*
+
+.terraform.lock.hcl
