@@ -22,9 +22,19 @@ locals {
   releases_by_repo = {
     for k, r in local.public_repos : k => [
       for rel in jsondecode(data.github_rest_api.releases[k].body) : {
-        tag         = rel.tag_name
-        version     = regex(local.tag_version_pattern, rel.tag_name)
-        tarball_url = try(rel.tarball_url, "")
+        tag = rel.tag_name
+        # regex() with exactly one capture group returns a 1-element
+        # tuple, not a bare string - [0] unwraps it so rel.version below
+        # (and the tarball fallback filename at line 67) can interpolate
+        # it directly.
+        version = regex(local.tag_version_pattern, rel.tag_name)[0]
+        # GitHub returns a JSON null (not a missing key) for tarball_url
+        # on some releases - `null != ""` is true in Terraform, so a
+        # plain `try(rel.tarball_url, "")` does not catch that case.
+        # coalesce() treats both null and "" as "no value" and errors if
+        # every argument is empty, so the outer try() normalises that
+        # error (and a genuinely missing key) to "" too.
+        tarball_url = try(coalesce(rel.tarball_url, ""), "")
         assets = [
           for a in [
             for asset in try(rel.assets, []) : {

@@ -7,6 +7,15 @@ on:
   push:
     branches:
       - main
+  schedule:
+    - cron: "0 */6 * * *"
+  workflow_dispatch: {}
+  repository_dispatch:
+    types: [rebuild-index]
+
+concurrency:
+  group: s3-index
+  cancel-in-progress: false
 
 permissions:
   contents: read

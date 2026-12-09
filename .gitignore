@@ -22,3 +22,6 @@ cdk.out
 *.tfstate.*
 
 .terraform.lock.hcl
+
+tf.plan
+terraform/generated/

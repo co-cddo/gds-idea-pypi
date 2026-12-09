@@ -28,8 +28,23 @@ module "index_bucket" {
 
   name              = local.bucket_name
   owner             = var.repository_name
-  policy            = data.aws_iam_policy_document.index_bucket.json
   s3_bucket_logging = local.s3_bucket_logging
+}
+
+// Attached directly here, rather than via the module's own `policy`
+// input, so the policy's unknown-until-apply dependency on
+// aws_cloudfront_distribution.index.arn (used in the SourceArn
+// conditions below) doesn't feed into a resource count. The module's
+// own aws_s3_bucket_policy.this gates attachment on
+// `count = var.policy != "" ? 1 : 0`, and Terraform can't evaluate that
+// against an unknown string on the distribution's first create
+// ("Invalid count argument") - an unconditional resource like this one
+// can have unknown arguments at plan time without issue, only a
+// count/for_each needs to be known.
+resource "aws_s3_bucket_policy" "index_bucket" {
+  bucket     = local.bucket_name
+  policy     = data.aws_iam_policy_document.index_bucket.json
+  depends_on = [module.index_bucket]
 }
 
 data "aws_iam_policy_document" "index_bucket" {

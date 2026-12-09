@@ -29,18 +29,13 @@ data "aws_cloudfront_response_headers_policy" "security_headers" {
 
 resource "aws_cloudfront_distribution" "index" {
   #checkov:skip=CKV_AWS_310: "Origin failover needs a second, kept-in-sync S3 origin; this index deliberately has a single bucket with no cross-region replication (see CKV_AWS_144 skip in s3.tf's module), so failover isn't applicable here."
-  #checkov:skip=CKV2_AWS_47: "The attached WebACL (local.waf_arn, gds-idea-auth_waf) is managed outside this repo; its managed rule groups, including the Log4j AMR, must be verified/added there."
+  #checkov:skip=CKV_AWS_86: "CloudFront standard logging delivers via an S3 ACL grant to the awslogsdelivery account, which requires the destination bucket's Object Ownership to allow ACLs (BucketOwnerPreferred/ObjectWriter). The shared logging bucket (local.s3_bucket_logging, managed in gds-idea-aws) defaults to BucketOwnerEnforced (ACLs disabled), so CreateDistribution fails with InvalidArgument if logging_config is set - see the gds-idea-aws repo for that bucket's config. Not worth a second, ACL-enabled bucket just for this."
   comment             = "gds-idea-pypi index (${local.env})"
   enabled             = true
   is_ipv6_enabled     = true
   aliases             = [local.domain_name]
-  web_acl_id          = local.waf_arn
+  web_acl_id          = aws_wafv2_web_acl.index.arn
   default_root_object = "index.html"
-
-  logging_config {
-    bucket = "${local.s3_bucket_logging}.s3.amazonaws.com"
-    prefix = "gds-idea-pypi-cloudfront/"
-  }
 
   origin {
     # Built from local.bucket_name rather than read back from

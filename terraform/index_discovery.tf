@@ -2,27 +2,41 @@
 // then union with each org's explicit `packages` list (mirrors
 // config.toml's [[packages]] / __main__.py's repos_to_scan).
 //
-// Single page only (up to 100 repos per org) - matches the scale of these
-// two orgs today; github.discover_repos in the Python CLI paginates fully,
-// so this is a known simplification if either org ever exceeds 100 public
-// repos.
+// github.discover_repos in the Python CLI paginates fully (loops until a
+// page comes back empty). Terraform data sources can't loop based on
+// another data source's result at plan time the same way, so instead
+// this fetches a fixed, generous number of pages per org
+// (discovery_pages * 100 repos) unconditionally. GitHub returns 200 with
+// an empty `[]` body for any page past the last one, so over-fetching is
+// harmless - co-cddo alone already has 142 public repos (was previously
+// only fetching page 1 / the first 100, which silently dropped repos
+// like gds-idea-pkg-awsprofile that sort after that cutoff). Raise
+// discovery_pages if an org's public repo count ever exceeds it.
 locals {
-  discovery_orgs = { for o in var.index_orgs : o.org => o if o.repo_prefix != "" }
+  discovery_orgs  = { for o in var.index_orgs : o.org => o if o.repo_prefix != "" }
+  discovery_pages = 10
+
+  discovery_org_pages = {
+    for pair in setproduct(keys(local.discovery_orgs), range(1, local.discovery_pages + 1)) :
+    "${pair[0]}:${pair[1]}" => { org = pair[0], page = pair[1] }
+  }
 }
 
 data "github_rest_api" "org_repos" {
-  for_each = local.discovery_orgs
-  endpoint = "orgs/${each.key}/repos?type=public&per_page=100&page=1"
+  for_each = local.discovery_org_pages
+  endpoint = "orgs/${each.value.org}/repos?type=public&per_page=100&page=${each.value.page}"
 }
 
 locals {
   discovered_repos = flatten([
     for org, cfg in local.discovery_orgs : [
-      for repo in jsondecode(data.github_rest_api.org_repos[org].body) : {
-        org  = org
-        repo = repo.name
-      }
-      if !repo.archived && startswith(repo.name, cfg.repo_prefix)
+      for page in range(1, local.discovery_pages + 1) : [
+        for repo in jsondecode(data.github_rest_api.org_repos["${org}:${page}"].body) : {
+          org  = org
+          repo = repo.name
+        }
+        if !repo.archived && startswith(repo.name, cfg.repo_prefix)
+      ]
     ]
   ])
 
