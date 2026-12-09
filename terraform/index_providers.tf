@@ -21,7 +21,19 @@
 // rate limit. Unlike the Python CLI, this provider does not also fall
 // back to GH_TOKEN, so CI must export GITHUB_TOKEN specifically for
 // `terraform plan`/`apply` against this config.
-provider "github" {}
+//
+// `owner` is set below purely to skip the provider's own startup
+// behaviour: with no `owner` configured it tries to self-discover one by
+// calling GET /user with the token. That 403s in GitHub Actions because
+// the default GITHUB_TOKEN is a GitHub App installation token, and
+// installation tokens cannot call /user ("Resource not accessible by
+// integration"). No resource/data source in this module is owner-scoped
+// (they all target fully-qualified "orgs/..."/"repos/..." endpoints via
+// github_rest_api - see index_discovery.tf and index_data.tf), so the
+// value here is never otherwise used; any valid org name works.
+provider "github" {
+  owner = "co-cddo"
+}
 
 // Requires no configuration - see
 // https://registry.terraform.io/providers/Tobotimus/toml/latest/docs
