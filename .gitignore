@@ -9,3 +9,19 @@ _site/
 .env
 *.whl
 *.tar.gz
+
+# CDK asset staging directory
+.cdk.staging
+cdk.out
+
+# Local .terraform directories
+**/.terraform/*
+
+# .tfstate files
+*.tfstate
+*.tfstate.*
+
+.terraform.lock.hcl
+
+tf.plan
+terraform/generated/

@@ -19,9 +19,7 @@ _WHEEL_RE = re.compile(r"\.whl$")
 _SDIST_RE = re.compile(r"\.tar\.gz$")
 
 # Tag patterns to extract version
-_TAG_VERSION_RE = re.compile(
-    r"^v?\.?(\d+(?:\.\d+)*(?:[-._]?(?:a|b|rc|dev|post)\d*)?)$"
-)
+_TAG_VERSION_RE = re.compile(r"^v?\.?(\d+(?:\.\d+)*(?:[-._]?(?:a|b|rc|dev|post)\d*)?)$")
 
 # Hash downloads are retried on transient failures (5xx, 429, transport errors).
 _HASH_ATTEMPTS = 3
@@ -175,9 +173,7 @@ def _hash_asset(
     try:
         return _compute_sha256_with_retry(client, url)
     except httpx.HTTPError:
-        logger.error(
-            "%s: could not compute sha256, indexing without hash", label, exc_info=True
-        )
+        logger.error("%s: could not compute sha256, indexing without hash", label, exc_info=True)
         failures.append(label)
         return ""
 
@@ -290,9 +286,7 @@ def get_releases(
             tag = rel["tag_name"]
             version = parse_version_from_tag(tag)
             if version is None:
-                logger.warning(
-                    "%s/%s: skipping tag %r (can't parse version)", org, repo, tag
-                )
+                logger.warning("%s/%s: skipping tag %r (can't parse version)", org, repo, tag)
                 continue
 
             assets: list[Asset] = []

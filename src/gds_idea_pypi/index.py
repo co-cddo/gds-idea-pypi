@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import logging
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from html import escape
 from pathlib import Path
 
@@ -104,7 +104,7 @@ def generate_landing_page(
     output_dir.mkdir(parents=True, exist_ok=True)
 
     index_url = base_url.rstrip("/") + "/"
-    now = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+    now = datetime.now(UTC).strftime("%Y-%m-%d %H:%M UTC")
 
     # Build versions table rows
     table_rows = []

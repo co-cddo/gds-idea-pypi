@@ -15,6 +15,9 @@ concurrency:
   group: pages
   cancel-in-progress: false
 
+permissions:
+  contents: read
+
 jobs:
   # GitHub disables scheduled workflows in public repos after 60 days without
   # repository activity. Committing a date stamp to an orphan branch (at most

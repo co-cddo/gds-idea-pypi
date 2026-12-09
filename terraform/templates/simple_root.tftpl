@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta name="pypi:repository-version" content="1.0">
+    <title>Simple Index</title>
+  </head>
+  <body>
+%{ for name in package_names ~}
+    <a href="${name}/">${name}</a>
+%{ endfor ~}
+  </body>
+</html>

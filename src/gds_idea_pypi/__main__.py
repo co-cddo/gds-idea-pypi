@@ -69,7 +69,8 @@ def main() -> None:
         help="Show what would be indexed without generating files or computing hashes.",
     )
     parser.add_argument(
-        "--verbose", "-v",
+        "--verbose",
+        "-v",
         action="store_true",
         help="Enable verbose logging.",
     )
@@ -96,9 +97,7 @@ def main() -> None:
     # Discover releases
     token = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN")
     if not token:
-        logger.warning(
-            "No GITHUB_TOKEN or GH_TOKEN set. API rate limits will be very low."
-        )
+        logger.warning("No GITHUB_TOKEN or GH_TOKEN set. API rate limits will be very low.")
 
     client = make_client(token)
 

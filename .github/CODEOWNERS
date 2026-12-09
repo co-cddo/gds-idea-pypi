@@ -1,0 +1,4 @@
+*                         @co-cddo/gds-idea-aws @co-cddo/gds-idea-senior-ds @co-cddo/gds-idea-ds
+/.github/                 @co-cddo/gds-idea-aws
+/terraform/               @co-cddo/gds-idea-aws
+/terraform/variable_*.tf  @co-cddo/gds-idea-aws @co-cddo/gds-idea-senior-ds @co-cddo/gds-idea-ds
